@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>螺旋的成長軌道 Fig.7 — 力学系としての表現</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #1a1614;
+    --paper: #f4efe6;
+    --paper-dark: #ebe4d5;
+    --accent-warm: #c85a3a;
+    --accent-cool: #3a6a8c;
+    --accent-earth: #8a6d3b;
+    --accent-mute: #6b6661;
+    --gold: #b8935a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    line-height: 1.7;
+    min-height: 100vh;
+    padding: 60px 40px;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(184, 147, 90, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(58, 106, 140, 0.04) 0%, transparent 40%);
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    margin-bottom: 60px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgba(26, 22, 20, 0.15);
+  }
+
+  .title-jp {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 2.4em;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  .title-en {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    letter-spacing: 0.25em;
+    color: var(--accent-mute);
+    text-transform: uppercase;
+  }
+
+  .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75em;
+    letter-spacing: 0.2em;
+    color: var(--accent-earth);
+    margin-top: 20px;
+  }
+
+  .section-label {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 0.9em;
+    letter-spacing: 0.3em;
+    color: var(--accent-warm);
+    margin-bottom: 24px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 40px;
+    height: 1px;
+    background: var(--accent-warm);
+  }
+
+  .section-heading {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 1.6em;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .section-subheading {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9em;
+    color: var(--accent-mute);
+    margin-bottom: 40px;
+    letter-spacing: 0.05em;
+  }
+
+  .section { margin-bottom: 80px; }
+
+  .formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1em;
+    background: var(--paper-dark);
+    padding: 20px 28px;
+    border-left: 3px solid var(--accent-cool);
+    margin: 30px 0;
+    color: var(--ink);
+    line-height: 2;
+  }
+
+  .formula .var { color: var(--accent-warm); font-weight: 600; }
+  .formula .comment { color: var(--accent-mute); font-style: italic; }
+
+  .interactive-container {
+    width: 100%;
+    height: 680px;
+    position: relative;
+    background: linear-gradient(180deg, #f4efe6 0%, #e8e0cf 100%);
+    border: 1px solid rgba(26, 22, 20, 0.15);
+    overflow: hidden;
+  }
+
+  canvas { display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .controls-panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(244, 239, 230, 0.92);
+    padding: 18px 22px;
+    border: 1px solid rgba(26, 22, 20, 0.15);
+    max-width: 280px;
+  }
+
+  .controls-panel h4 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 0.95em;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+    color: var(--accent-warm);
+  }
+
+  .controls-panel .axis-line {
+    font-size: 0.82em;
+    margin-bottom: 6px;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+  }
+
+  .controls-panel .axis-line .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+
+  .axis-x { color: #c85a3a; }
+  .axis-y { color: #3a6a8c; }
+  .axis-z { color: #8a6d3b; }
+
+  .controls-panel .t-display {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(26, 22, 20, 0.15);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9em;
+  }
+
+  .controls-panel .t-display .t-val {
+    color: var(--accent-warm);
+    font-weight: 600;
+  }
+
+  .control-slider {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .control-slider label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7em;
+    letter-spacing: 0.1em;
+    color: var(--accent-mute);
+  }
+
+  .control-slider input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-warm);
+  }
+
+  .control-btn {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .control-btn button {
+    flex: 1;
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75em;
+    letter-spacing: 0.1em;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid rgba(26, 22, 20, 0.3);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .control-btn button:hover {
+    background: var(--accent-warm);
+    color: var(--paper);
+    border-color: var(--accent-warm);
+  }
+
+  .phase-legend {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(244, 239, 230, 0.92);
+    padding: 14px 18px;
+    border: 1px solid rgba(26, 22, 20, 0.15);
+    font-size: 0.78em;
+  }
+
+  .phase-legend h4 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 0.85em;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    color: var(--accent-warm);
+  }
+
+  .phase-legend .phase-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+  }
+
+  .phase-legend .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .controls-hint {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7em;
+    letter-spacing: 0.15em;
+    color: var(--accent-mute);
+    background: rgba(244, 239, 230, 0.85);
+    padding: 10px 14px;
+    border: 1px solid rgba(26, 22, 20, 0.1);
+  }
+
+  .note {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 0.95em;
+    color: var(--accent-mute);
+    padding: 20px 24px;
+    border-left: 3px solid var(--gold);
+    background: rgba(184, 147, 90, 0.06);
+    margin: 30px 0;
+    font-style: italic;
+  }
+
+  .key-insight {
+    padding: 30px;
+    background: #fff8ee;
+    border: 1px solid rgba(184, 147, 90, 0.3);
+    margin: 40px 0;
+  }
+
+  .key-insight h4 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 1.1em;
+    color: var(--accent-warm);
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+
+  .key-insight p { font-size: 0.95em; margin-bottom: 10px; }
+  .key-insight p:last-child { margin-bottom: 0; }
+
+  footer {
+    margin-top: 80px;
+    padding-top: 40px;
+    border-top: 1px solid rgba(26, 22, 20, 0.15);
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75em;
+    letter-spacing: 0.2em;
+    color: var(--accent-mute);
+  }
+
+  @media (max-width: 768px) {
+    body { padding: 30px 20px; }
+    .title-jp { font-size: 1.6em; }
+    .interactive-container { height: 560px; }
+    .controls-panel { max-width: 220px; padding: 14px; }
+    .phase-legend { padding: 10px 12px; font-size: 0.7em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="title-jp">螺旋的成長軌道 Fig.7</div>
+  <div class="title-en">Dynamical System Representation — time as trajectory parameter</div>
+  <div class="meta">2026.04.22 / Session 3 / Revised</div>
+</header>
+
+<section class="section">
+  <div class="section-label">Figure 7</div>
+  <h2 class="section-heading">力学系としての螺旋成長軌道</h2>
+  <div class="section-subheading">v(t) = (x(t), y(t), z(t)) — time is the trajectory parameter, not an axis</div>
+
+  <div class="formula">
+    <span class="comment">// 軌道方程式(螺旋)</span><br>
+    <span class="var">x(t)</span> = r · cos(ωt)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← 4相サイクル平面の位相(時計回り)</span><br>
+    <span class="var">y(t)</span> = r · sin(ωt)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← 4相サイクル平面の位相(時計回り)</span><br>
+    <span class="var">z(t)</span> = α · t&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← 変容の深度(次元上昇、成長軸)</span><br>
+    <br>
+    <span class="comment">// t は軌道上の位置を指定するパラメータ(添字)であり、座標軸ではない</span><br>
+    <span class="comment">// (x, y) 平面に片山4相/山下GAATの円環が配置され、z 方向に螺旋状に上昇する</span>
+  </div>
+
+  <div class="interactive-container">
+    <canvas id="spiral7"></canvas>
+    <div class="controls-panel">
+      <h4>軸定義</h4>
+      <div class="axis-line"><span class="label axis-x">x(t)</span>4相サイクル平面(水平)</div>
+      <div class="axis-line"><span class="label axis-y">y(t)</span>4相サイクル平面(水平)</div>
+      <div class="axis-line"><span class="label axis-z">z(t)</span>変容の深度(垂直・成長軸)</div>
+      <div class="t-display">
+        t = <span class="t-val" id="t-val">0.00</span> / <span id="t-max">6.28</span>
+      </div>
+      <div class="control-slider">
+        <label>TIME (trajectory parameter)</label>
+        <input type="range" id="t-slider" min="0" max="100" value="0" step="0.1">
+      </div>
+      <div class="control-btn">
+        <button id="btn-play">▶ PLAY</button>
+        <button id="btn-reset">RESET</button>
+      </div>
+    </div>
+    <div class="phase-legend">
+      <h4>4相の平面配置(x-y)</h4>
+      <div class="phase-item"><span class="dot" style="background:#c85a3a"></span>③ モードB(挑戦/頂点)</div>
+      <div class="phase-item"><span class="dot" style="background:#a85a5a"></span>④ B→A' 遷移(疲労)</div>
+      <div class="phase-item"><span class="dot" style="background:#8a6d3b"></span>① モードA(適応/底)</div>
+      <div class="phase-item"><span class="dot" style="background:#d48a3a"></span>② A→B 遷移(違和感)</div>
+    </div>
+    <div class="controls-hint">DRAG TO ROTATE · SCROLL TO ZOOM</div>
+  </div>
+
+  <div class="note">
+    時間 t は軸ではなく、<strong>軌道 v(t) 上の位置を指定するパラメータ</strong>。(x, y) 平面上で4相サイクルが時計回りに周回し、その周回のたびに z 方向へ上昇する。これが「単なる循環ではなく、成長の軸を持った循環」の数理的表現——すなわち螺旋的次元上昇。
+  </div>
+
+  <div class="key-insight">
+    <h4>力学系としての視点が開くもの</h4>
+    <p>時間を軸ではなく軌道パラメータとして扱うことで、以下のことが自然に議論可能になる:</p>
+    <p>・<strong>軌道の速さ ds/dt</strong>: 同じ螺旋でも、速く巡る人と遅く巡る人がいる。「成長のペース」の数理化。</p>
+    <p>・<strong>ピッチ(螺旋の傾き)</strong>: z 方向の上昇率 α。人生の時期によって α が変わる(若い時は急、成熟期はゆるやか、など)。</p>
+    <p>・<strong>アトラクタ構造</strong>: 螺旋軌道そのものがアトラクタ(津田CIで言えばアトラクタ遺跡のつながり)。軌道から外れる摂動があっても、適切なレジリエンスで螺旋に戻る。</p>
+    <p>・<strong>病理的軌道</strong>: (x, y) 平面上で回るが z が上がらない(停滞)、逆に z が下がる(退行)、軌道から外れて発散(燃え尽き/崩壊)などを、軌道の特性として記述できる。</p>
+    <p>・<strong>複数軌道の重ね合わせ</strong>: 1日・1年・1生のサイクルが、異なる ω で同時並行する(山下氏のフラクタル時間論)。</p>
+  </div>
+</section>
+
+<footer>
+  Spiral Growth Dynamical System / Session 3 / Figure 7 / 2026.04.22
+</footer>
+
+</div>
+
+<script type="module">
+  import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js';
+
+  const container = document.querySelector('.interactive-container');
+  const canvas = document.getElementById('spiral7');
+  const tSlider = document.getElementById('t-slider');
+  const tVal = document.getElementById('t-val');
+  const tMax = document.getElementById('t-max');
+  const btnPlay = document.getElementById('btn-play');
+  const btnReset = document.getElementById('btn-reset');
+
+  // === PARAMETERS ===
+  const cyclesCount = 4;
+  const T_MAX = cyclesCount * 2 * Math.PI; // total time (parameter) range
+  tMax.textContent = T_MAX.toFixed(2);
+
+  const r = 3.5;       // radius in x-y plane
+  const omega = 1;     // angular velocity
+  const alpha = 0.6;   // z-rise per unit t
+
+  // === TRAJECTORY FUNCTION ===
+  // v(t) = (r*cos(ωt), r*sin(ωt), α*t)
+  // Rotation direction: clockwise when viewed from +z
+  // clockwise = angle decreasing, so x = r*cos(-ωt) = r*cos(ωt), y = r*sin(-ωt) = -r*sin(ωt)
+  function v(t) {
+    return new THREE.Vector3(
+      r * Math.cos(omega * t),
+      -r * Math.sin(omega * t),  // negative for clockwise viewed from +z
+      alpha * t
+    );
+  }
+
+  // === SCENE SETUP ===
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf4efe6);
+  scene.fog = new THREE.Fog(0xf4efe6, 25, 70);
+
+  const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.4);
+  dirLight.position.set(10, 15, 10);
+  scene.add(dirLight);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // === AXES ===
+  // x-axis (red-orange) and y-axis (blue) lie in the horizontal plane
+  // z-axis (earth) is vertical
+  const axLen = 5;
+
+  function drawAxis(dir, color, label) {
+    const geom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      dir.clone().multiplyScalar(axLen)
+    ]);
+    const line = new THREE.Line(geom, new THREE.LineBasicMaterial({ color }));
+    group.add(line);
+    
+    // Arrow cone
+    const coneGeom = new THREE.ConeGeometry(0.12, 0.35, 8);
+    const coneMat = new THREE.MeshBasicMaterial({ color });
+    const cone = new THREE.Mesh(coneGeom, coneMat);
+    cone.position.copy(dir.clone().multiplyScalar(axLen));
+    // Orient cone to point along dir
+    const up = new THREE.Vector3(0, 1, 0);
+    cone.quaternion.setFromUnitVectors(up, dir);
+    group.add(cone);
+  }
+
+  drawAxis(new THREE.Vector3(1, 0, 0), 0xc85a3a, 'x(t)');
+  drawAxis(new THREE.Vector3(0, 1, 0), 0x3a6a8c, 'y(t)');  // y axis horizontal (our -z world)
+  // Wait — in THREE.js, y is typically up. We want z(t) to be vertical.
+  // Let me reorient: use THREE's y as our z(t), and THREE's x and -z as our x, y.
+  // Actually, simpler: just keep our math and let THREE's y = our z.
+
+  // Remove and redo axes properly
+  while(group.children.length > 0) group.remove(group.children[0]);
+
+  // Horizontal axes (x-y plane of the model = THREE's X-Z plane, y=0)
+  // Vertical axis (z of the model = THREE's Y)
+
+  // Model x axis: THREE's +X
+  drawAxis(new THREE.Vector3(1, 0, 0), 0xc85a3a);
+  // Model y axis: THREE's +Z (so it lies horizontal)
+  drawAxis(new THREE.Vector3(0, 0, 1), 0x3a6a8c);
+  // Model z axis (depth/growth): THREE's +Y (vertical)
+  drawAxis(new THREE.Vector3(0, 1, 0), 0x8a6d3b);
+
+  // === AXIS LABELS ===
+  function makeTextSprite(text, color, scale = 0.9) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    ctx.font = 'bold 48px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 64);
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(scale * 2, scale, 1);
+    return sprite;
+  }
+
+  const xLabel = makeTextSprite('x(t)', '#c85a3a');
+  xLabel.position.set(axLen + 0.6, 0, 0);
+  group.add(xLabel);
+
+  const yLabel = makeTextSprite('y(t)', '#3a6a8c');
+  yLabel.position.set(0, 0, axLen + 0.6);
+  group.add(yLabel);
+
+  const zLabel = makeTextSprite('z(t)', '#8a6d3b');
+  zLabel.position.set(0, axLen + 0.6, 0);
+  group.add(zLabel);
+
+  // === GROUND PLANE (x-y plane at z=0) with grid ===
+  const planeSize = 8;
+  const planeGeom = new THREE.PlaneGeometry(planeSize, planeSize);
+  const planeMat = new THREE.MeshBasicMaterial({ 
+    color: 0xb8935a, 
+    transparent: true, 
+    opacity: 0.05, 
+    side: THREE.DoubleSide 
+  });
+  const plane = new THREE.Mesh(planeGeom, planeMat);
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.set(0, 0, 0);
+  group.add(plane);
+
+  // Grid lines on base plane
+  const gridHelper = new THREE.GridHelper(planeSize, 8, 0x1a1614, 0x1a1614);
+  gridHelper.material.opacity = 0.1;
+  gridHelper.material.transparent = true;
+  group.add(gridHelper);
+
+  // === CIRCLE IN X-Y PLANE (the 4-phase cycle template, at z=0) ===
+  const circlePoints = [];
+  for (let i = 0; i <= 64; i++) {
+    const theta = (i / 64) * 2 * Math.PI;
+    // Clockwise when viewed from +y (top)
+    circlePoints.push(new THREE.Vector3(
+      r * Math.cos(theta),
+      0.01,
+      -r * Math.sin(theta)
+    ));
+  }
+  const circleGeom = new THREE.BufferGeometry().setFromPoints(circlePoints);
+  const circleMat = new THREE.LineDashedMaterial({ 
+    color: 0x8a6d3b, 
+    dashSize: 0.2, 
+    gapSize: 0.15,
+    opacity: 0.5,
+    transparent: true
+  });
+  const circle = new THREE.Line(circleGeom, circleMat);
+  circle.computeLineDistances();
+  group.add(circle);
+
+  // 4 phase markers on the base circle
+  // ③ (top of cycle, e.g., at angle 0 on x axis): let's put ③ in +x direction
+  // Sequence clockwise from +x: ③ → ④ → ① → ② → back to ③
+  function placePhaseMarker(angle, label, color, pos_z_offset = 0) {
+    const pos = new THREE.Vector3(
+      r * Math.cos(angle),
+      pos_z_offset,
+      -r * Math.sin(angle)
+    );
+    const sphereGeom = new THREE.SphereGeometry(0.18, 16, 16);
+    const sphereMat = new THREE.MeshBasicMaterial({ color });
+    const sphere = new THREE.Mesh(sphereGeom, sphereMat);
+    sphere.position.copy(pos);
+    group.add(sphere);
+
+    // Label
+    const labelCanvas = document.createElement('canvas');
+    labelCanvas.width = 128; labelCanvas.height = 128;
+    const lctx = labelCanvas.getContext('2d');
+    lctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+    lctx.font = 'bold 72px "JetBrains Mono", monospace';
+    lctx.textAlign = 'center';
+    lctx.textBaseline = 'middle';
+    lctx.fillText(label, 64, 64);
+    const tex = new THREE.CanvasTexture(labelCanvas);
+    const labelMat = new THREE.SpriteMaterial({ map: tex });
+    const labelSprite = new THREE.Sprite(labelMat);
+    labelSprite.scale.set(0.9, 0.9, 1);
+    // Place label slightly outside the circle
+    const outwardDir = pos.clone().normalize();
+    labelSprite.position.copy(pos.clone().add(outwardDir.multiplyScalar(0.7)));
+    labelSprite.position.y += 0.3;
+    group.add(labelSprite);
+  }
+
+  // Place 4 markers on base circle (z=0)
+  // ③ モードB at angle 0 (+x direction)
+  placePhaseMarker(0, '③', 0xc85a3a);
+  // ④ at angle -π/2 (clockwise 90° → -z direction, which is +y in our original notation)
+  placePhaseMarker(-Math.PI / 2, '④', 0xa85a5a);
+  // ① at angle π (opposite, -x direction)
+  placePhaseMarker(Math.PI, '①', 0x8a6d3b);
+  // ② at angle π/2 (+z direction, which is -y originally)
+  placePhaseMarker(Math.PI / 2, '②', 0xd48a3a);
+
+  // === FULL SPIRAL TRAJECTORY (static, showing entire path) ===
+  const fullPathPoints = [];
+  const pathResolution = 400;
+  for (let i = 0; i <= pathResolution; i++) {
+    const t = (i / pathResolution) * T_MAX;
+    const cyclePhase = (t % (2 * Math.PI));
+    // Map to THREE coords: model-x = THREE-x, model-y = THREE-z (horizontal), model-z = THREE-y (vertical)
+    fullPathPoints.push(new THREE.Vector3(
+      r * Math.cos(cyclePhase),       // x(t)
+      alpha * t,                       // z(t) = THREE-y (vertical growth)
+      -r * Math.sin(cyclePhase)        // y(t) = -THREE-z (for clockwise from top)
+    ));
+  }
+
+  // Ghost trail (full path, low opacity)
+  const ghostCurve = new THREE.CatmullRomCurve3(fullPathPoints);
+  const ghostTubeGeom = new THREE.TubeGeometry(ghostCurve, 400, 0.04, 8, false);
+  const ghostTubeMat = new THREE.MeshBasicMaterial({ 
+    color: 0x8a6d3b, 
+    transparent: true, 
+    opacity: 0.15 
+  });
+  const ghostTube = new THREE.Mesh(ghostTubeGeom, ghostTubeMat);
+  group.add(ghostTube);
+
+  // Active trail (up to current t) — we'll rebuild this dynamically
+  let activeTrail = null;
+  let activePoint = null;
+
+  function updateTrail(currentT) {
+    // Remove old
+    if (activeTrail) {
+      group.remove(activeTrail);
+      activeTrail.geometry.dispose();
+      activeTrail.material.dispose();
+    }
+    if (activePoint) {
+      group.remove(activePoint);
+    }
+
+    // Build points up to currentT
+    const pts = [];
+    const steps = Math.max(2, Math.floor(currentT / T_MAX * pathResolution));
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * currentT;
+      const cyclePhase = t % (2 * Math.PI);
+      pts.push(new THREE.Vector3(
+        r * Math.cos(cyclePhase),
+        alpha * t,
+        -r * Math.sin(cyclePhase)
+      ));
+    }
+
+    if (pts.length >= 2) {
+      // Colored tube for active trail
+      const activeCurve = new THREE.CatmullRomCurve3(pts);
+      const tubeGeom = new THREE.TubeGeometry(activeCurve, Math.max(20, pts.length * 2), 0.08, 8, false);
+      
+      // Apply vertex colors based on phase
+      const vertCount = tubeGeom.attributes.position.count;
+      const colors = [];
+      for (let i = 0; i < vertCount; i++) {
+        const tRatio = i / vertCount;
+        const tAt = tRatio * currentT;
+        const cyclePhase = tAt % (2 * Math.PI);
+        let r_, g_, b_;
+        if (cyclePhase < Math.PI / 2) {
+          // ③ → ④
+          const p = cyclePhase / (Math.PI / 2);
+          r_ = 0.78 - 0.12 * p;
+          g_ = 0.35;
+          b_ = 0.23 + 0.12 * p;
+        } else if (cyclePhase < Math.PI) {
+          // ④ → ①
+          const p = (cyclePhase - Math.PI / 2) / (Math.PI / 2);
+          r_ = 0.66 - 0.12 * p;
+          g_ = 0.35 + 0.08 * p;
+          b_ = 0.35 - 0.12 * p;
+        } else if (cyclePhase < 3 * Math.PI / 2) {
+          // ① → ②
+          const p = (cyclePhase - Math.PI) / (Math.PI / 2);
+          r_ = 0.54 + 0.29 * p;
+          g_ = 0.43 - 0.09 * p;
+          b_ = 0.23;
+        } else {
+          // ② → ③
+          const p = (cyclePhase - 3 * Math.PI / 2) / (Math.PI / 2);
+          r_ = 0.83 - 0.05 * p;
+          g_ = 0.54 - 0.19 * p;
+          b_ = 0.23;
+        }
+        colors.push(r_, g_, b_);
+      }
+      tubeGeom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      const tubeMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+      activeTrail = new THREE.Mesh(tubeGeom, tubeMat);
+      group.add(activeTrail);
+    }
+
+    // Active point (current position v(t))
+    const cyclePhase = currentT % (2 * Math.PI);
+    const cx = r * Math.cos(cyclePhase);
+    const cy = alpha * currentT;
+    const cz = -r * Math.sin(cyclePhase);
+    
+    const pointGeom = new THREE.SphereGeometry(0.25, 24, 24);
+    
+    // Determine current phase for color
+    let pointColor;
+    if (cyclePhase < Math.PI / 2) pointColor = 0xc85a3a; // near ③
+    else if (cyclePhase < Math.PI) pointColor = 0xa85a5a; // approaching ④
+    else if (cyclePhase < 3 * Math.PI / 2) pointColor = 0x8a6d3b; // near ①
+    else pointColor = 0xd48a3a; // approaching ②
+    
+    const pointMat = new THREE.MeshBasicMaterial({ color: pointColor });
+    activePoint = new THREE.Mesh(pointGeom, pointMat);
+    activePoint.position.set(cx, cy, cz);
+    group.add(activePoint);
+
+    // Add glow halo
+    const haloGeom = new THREE.SphereGeometry(0.4, 16, 16);
+    const haloMat = new THREE.MeshBasicMaterial({ 
+      color: pointColor, 
+      transparent: true, 
+      opacity: 0.25 
+    });
+    const halo = new THREE.Mesh(haloGeom, haloMat);
+    halo.position.copy(activePoint.position);
+    activePoint.add(halo);
+  }
+
+  // Initialize with t=0
+  updateTrail(0.01);
+
+  // Center and position the group
+  // Move group so it's centered around the middle height of the spiral
+  const middleZ = alpha * T_MAX / 2;
+  group.position.set(0, -middleZ, 0);
+
+  // === INTERACTION ===
+  let isDragging = false;
+  let prevX = 0, prevY = 0;
+  let rotX = 0.25, rotY = 0.6;
+  let zoom = 22;
+
+  canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    prevX = e.clientX;
+    prevY = e.clientY;
+    autoRotate = false;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - prevX;
+    const dy = e.clientY - prevY;
+    rotY += dx * 0.005;
+    rotX += dy * 0.005;
+    rotX = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, rotX));
+    prevX = e.clientX;
+    prevY = e.clientY;
+  });
+
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      prevX = e.touches[0].clientX;
+      prevY = e.touches[0].clientY;
+      autoRotate = false;
+    }
+  });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    e.preventDefault();
+    const dx = e.touches[0].clientX - prevX;
+    const dy = e.touches[0].clientY - prevY;
+    rotY += dx * 0.005;
+    rotX += dy * 0.005;
+    rotX = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, rotX));
+    prevX = e.touches[0].clientX;
+    prevY = e.touches[0].clientY;
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', () => { isDragging = false; });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom += e.deltaY * 0.015;
+    zoom = Math.max(12, Math.min(40, zoom));
+  }, { passive: false });
+
+  // Time slider
+  let currentT = 0.01;
+  let autoRotate = true;
+  let isPlaying = false;
+  let playStartTime = 0;
+  let playStartT = 0;
+
+  tSlider.addEventListener('input', () => {
+    const ratio = parseFloat(tSlider.value) / 100;
+    currentT = Math.max(0.01, ratio * T_MAX);
+    tVal.textContent = currentT.toFixed(2);
+    updateTrail(currentT);
+    isPlaying = false;
+    btnPlay.textContent = '▶ PLAY';
+  });
+
+  btnPlay.addEventListener('click', () => {
+    if (isPlaying) {
+      isPlaying = false;
+      btnPlay.textContent = '▶ PLAY';
+    } else {
+      isPlaying = true;
+      btnPlay.textContent = '❚❚ PAUSE';
+      playStartTime = performance.now();
+      playStartT = currentT >= T_MAX - 0.05 ? 0.01 : currentT;
+    }
+  });
+
+  btnReset.addEventListener('click', () => {
+    currentT = 0.01;
+    tSlider.value = 0;
+    tVal.textContent = currentT.toFixed(2);
+    updateTrail(currentT);
+    isPlaying = false;
+    btnPlay.textContent = '▶ PLAY';
+  });
+
+  // === ANIMATION ===
+  function animate() {
+    requestAnimationFrame(animate);
+    
+    if (autoRotate && !isDragging) {
+      rotY += 0.0015;
+    }
+    
+    group.rotation.x = rotX;
+    group.rotation.y = rotY;
+    
+    // Camera orbit
+    camera.position.set(zoom * 0.7, zoom * 0.4, zoom * 0.7);
+    camera.lookAt(0, 0, 0);
+    
+    // Auto-play
+    if (isPlaying) {
+      const elapsed = (performance.now() - playStartTime) / 1000;
+      const speed = T_MAX / 14; // complete full journey in 14 seconds
+      currentT = playStartT + elapsed * speed;
+      if (currentT >= T_MAX) {
+        currentT = T_MAX;
+        isPlaying = false;
+        btnPlay.textContent = '▶ PLAY';
+      }
+      tSlider.value = (currentT / T_MAX) * 100;
+      tVal.textContent = currentT.toFixed(2);
+      updateTrail(currentT);
+    }
+    
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Resize
+  window.addEventListener('resize', () => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  });
+</script>
+
+</body>
+</html>
